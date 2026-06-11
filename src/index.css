@@ -1,0 +1,103 @@
+@import "tailwindcss";
+@config "../tailwind.config.js";
+
+/* Custom Animations & Styles */
+.glass-card {
+  background-color: rgba(215, 213, 213, 0.7); /* surface-container-low */
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-top: 1px solid rgba(208, 208, 237, 0.6); /* subtle top border */
+  transition:
+    background-color 300ms,
+    border-color 300ms,
+    box-shadow 300ms;
+}
+
+.dark .glass-card {
+  background-color: rgba(25, 27, 35, 0.4);
+  border-top: 1px solid rgba(140, 144, 159, 0.2);
+}
+
+html:not(.dark) .glass-card {
+  background-color: rgba(255, 255, 255, 0.7);
+  border-top: 1px solid rgba(227, 226, 226, 0.7);
+  box-shadow: 0 10px 20px rgba(20, 19, 19, 0.2);
+}
+
+.spin-slow {
+  animation: spin 12s linear infinite;
+}
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.float-slow {
+  animation: float 4s ease-in-out infinite;
+}
+@keyframes float {
+  0% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+  100% {
+    transform: translateY(0px);
+  }
+}
+
+/* global.css or index.css */
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+.scrollbar-hide {
+  -ms-overflow-style: none; /* IE/Edge */
+  scrollbar-width: none; /* Firefox */
+}
+
+/* Chrome / Edge / Safari */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-track:not(.dark) {
+  background: white/10;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(140, 144, 159, 0.2);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:not(.dark) {
+  background: rgba(254, 255, 255, 0.9);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:not(.dark) {
+  background: rgba(187, 187, 187, 0.4);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(140, 144, 159, 0.4);
+}
+
+::-webkit-scrollbar-thumb:hover:not(.dark) {
+  background: rgba(145, 141, 141, 0.8);
+}
+
+/* Firefox */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(140, 144, 159, 0.4) transparent;
+}

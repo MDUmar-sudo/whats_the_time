@@ -1,0 +1,79 @@
+# ------------------------------------------------------------
+# ✅ 1. Single Page App Routing (React + Vite)
+# ------------------------------------------------------------
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^ index.html [L]
+</IfModule>
+
+
+# ------------------------------------------------------------
+# ✅ 2. Headers & Caching Configuration
+# ------------------------------------------------------------
+<IfModule mod_headers.c>
+
+  # --- YouTube iframe & cross-origin fixes ---
+  Header unset Cross-Origin-Embedder-Policy
+  Header unset Cross-Origin-Opener-Policy
+  Header always unset X-Frame-Options
+
+  # --- Long-term caching for static assets ---
+  <FilesMatch "\.(js|css|jpg|jpeg|png|gif|svg|webp|woff2|ttf|ico)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+
+  # --- Prevent caching of HTML & JSON files ---
+  <FilesMatch "\.(html|json)$">
+    Header set Cache-Control "no-cache, no-store, must-revalidate"
+  </FilesMatch>
+
+  # --- index.html should always be fresh ---
+  <Files "index.html">
+    Header set Cache-Control "no-cache, no-store, must-revalidate"
+  </Files>
+
+  # --- Security headers ---
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "geolocation=(), microphone=(), camera=()"
+
+</IfModule>
+
+
+# ------------------------------------------------------------
+# ✅ 3. Cache Expiration Rules (Fallback for Older Browsers)
+# ------------------------------------------------------------
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType image/jpg "access plus 1 year"
+  ExpiresByType image/jpeg "access plus 1 year"
+  ExpiresByType image/png "access plus 1 year"
+  ExpiresByType image/svg+xml "access plus 1 year"
+  ExpiresByType image/gif "access plus 1 year"
+  ExpiresByType image/webp "access plus 1 year"
+  ExpiresByType text/css "access plus 1 year"
+  ExpiresByType application/javascript "access plus 1 year"
+  ExpiresByType application/font-woff2 "access plus 1 year"
+  ExpiresByType application/font-ttf "access plus 1 year"
+  ExpiresByType text/html "access plus 0 seconds"
+</IfModule>
+
+
+# ------------------------------------------------------------
+# ✅ 4. Compression (reduces bundle size)
+# ------------------------------------------------------------
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/plain text/css application/javascript application/json image/svg+xml
+</IfModule>
+
+
+# ------------------------------------------------------------
+# ✅ 5. Optional Security (can keep or remove)
+# ------------------------------------------------------------
+<IfModule mod_security.c>
+  SecFilterEngine Off
+  SecFilterScanPOST Off
+</IfModule>
