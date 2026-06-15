@@ -1,4 +1,5 @@
-import React from "react";
+import { useState } from "react";
+import HomeEditPopUp from "./HomeEditPopUp";
 
 export default function ClockCard({
   title,
@@ -7,6 +8,7 @@ export default function ClockCard({
   timezone,
   weather,
   colorTheme = "primary",
+  isHome=false,
   timeTick, // a Date object
   customTimeStr = null, // if we want to show a specific custom formatted time
 }) {
@@ -92,6 +94,7 @@ export default function ClockCard({
 
   
   const currentTheme = themeClasses[colorTheme] || themeClasses.primary;
+  const [isEditHomeOpen, setIsEditHomeOpen] = useState(false);
 
   return (
     <article className="glass-card flex-1 rounded-2xl p-4 flex flex-col justify-between min-h-[200px] relative overflow-hidden group transition-all duration-300 hover:shadow-lg hover:shadow-primary/5">
@@ -133,11 +136,28 @@ export default function ClockCard({
           <span>{time}</span>
           <span className={`text-3xl ${currentTheme.ampm}`}>{ampm}</span>
         </div>
-        <div className="font-body-md text-body-md dark:text-on-surface-variant text-on-primary mt-2 flex items-center gap-2">
-          <span className="material-symbols-outlined text-sm">today</span>
-          {dateStr}
+
+        <div className="flex items-center justify-between">
+          <div className="font-body-md text-body-md dark:text-on-surface-variant text-on-primary mt-2 flex items-center gap-2">
+            <span className="material-symbols-outlined text-sm">today</span>
+            {dateStr}
+          </div>
+          {/* Button for editing the home country */}
+          <span
+            className={
+              isHome
+                ? "font-body-md text-body-md text-sm dark:opacity-60 cursor-pointer material-symbols-outlined dark:text-on-surface-variant text-on-primary"
+                : "hidden"
+            }
+            onClick={() => {
+              setIsEditHomeOpen(true);
+            }}
+          >
+            edit_square
+          </span>
         </div>
       </div>
+      <HomeEditPopUp isOpen={isEditHomeOpen} onClose={()=>setIsEditHomeOpen(false) } />
     </article>
   );
 }

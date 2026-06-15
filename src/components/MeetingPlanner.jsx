@@ -1,37 +1,42 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useCallback, useContext } from "react";
+import { SelectedHomeCountryContext } from "../hooks/context/HomeCountryContext";
 
 export default function MeetingPlanner({
   selectedCountry,
   clientTimezone,
   timeTick,
 }) {
-  const [selectedIstHour, setSelectedIstHour] = useState(10);
-  const [selectedIstMinute, setSelectedIstMinute] = useState(30);
+  const { homeData } = useContext(SelectedHomeCountryContext);
+  const homeTimezone = homeData?.timezone || "Asia/Kolkata";
+  const homeLabel = homeData?.name || "India";
 
-  // Initialize selected time from the current IST time
+  const [selectedHomeHour, setSelectedHomeHour] = useState(10);
+  const [selectedHomeMinute, setSelectedHomeMinute] = useState(30);
+
+  // Initialize selected time from current home-timezone time.
+  // Runs on mount AND whenever the home timezone changes,
+  // so switching home country resets the slider to "now" in the new zone.
   useEffect(() => {
     try {
-      const options = {
-        timeZone: "Asia/Kolkata",
+      const formatted = new Intl.DateTimeFormat("en-US", {
+        timeZone: homeTimezone,
         hour: "numeric",
         minute: "numeric",
         hour12: false,
-      };
-      const formatted = new Intl.DateTimeFormat("en-US", options).format(
-        timeTick,
-      );
+      }).format(new Date());
+
       const [h, m] = formatted.split(":").map(Number);
       if (!isNaN(h) && !isNaN(m)) {
-        setSelectedIstHour(h);
-        setSelectedIstMinute(m);
+        setSelectedHomeHour(h);
+        setSelectedHomeMinute(m);
       }
     } catch (e) {
       console.error(e);
     }
-  }, [timeTick]);
+  }, [homeTimezone]);
 
-  // Helper to compute offsets relative to UTC
-  const getOffsetMinutes = (tz) => {
+  // Offset helper — generic for any IANA zone
+  const getOffsetMinutes = useCallback((tz) => {
     try {
       const now = new Date();
       const tzDate = new Date(now.toLocaleString("en-US", { timeZone: tz }));
@@ -39,45 +44,57 @@ export default function MeetingPlanner({
         now.toLocaleString("en-US", { timeZone: "UTC" }),
       );
       return (tzDate.getTime() - utcDate.getTime()) / 60000;
-    } catch (e) {
+    } catch {
       return 0;
     }
-  };
+  }, []);
 
-  const istOffset = 330; // UTC+5:30 in minutes
-  const clientOffset = getOffsetMinutes(clientTimezone);
-  const offsetDiff = clientOffset - istOffset; // minutes client is ahead(+) or behind(-) India
+  // Offsets — recalculate when either timezone changes
+  const homeOffset = useMemo(
+    () => getOffsetMinutes(homeTimezone),
+    [getOffsetMinutes, homeTimezone],
+  );
+  const clientOffset = useMemo(
+    () => getOffsetMinutes(clientTimezone),
+    [getOffsetMinutes, clientTimezone],
+  );
+  const offsetDiff = clientOffset - homeOffset;
 
-  // Calculate local time for client given India time
-  const convertIstToClient = (istH, istM) => {
-    const istTotalMins = istH * 60 + istM;
-    const clientTotalMins = istTotalMins + offsetDiff;
+  // Pure conversion — depends only on offsetDiff
+  const convertHomeToClient = useCallback(
+    (homeH, homeM) => {
+      const homeTotalMins = homeH * 60 + homeM;
+      const clientTotalMins = homeTotalMins + offsetDiff;
 
-    let dayOffset = "Today";
-    let normalizedMins = clientTotalMins;
+      let dayOffset = "Today";
+      let normalizedMins = clientTotalMins;
 
-    if (clientTotalMins < 0) {
-      dayOffset = "Yesterday";
-      normalizedMins = (clientTotalMins + 1440) % 1440;
-    } else if (clientTotalMins >= 1440) {
-      dayOffset = "Tomorrow";
-      normalizedMins = clientTotalMins % 1440;
-    }
+      if (clientTotalMins < 0) {
+        dayOffset = "Yesterday";
+        normalizedMins = (clientTotalMins + 1440) % 1440;
+      } else if (clientTotalMins >= 1440) {
+        dayOffset = "Tomorrow";
+        normalizedMins = clientTotalMins % 1440;
+      }
 
-    const clientH = Math.floor(normalizedMins / 60);
-    const clientM = Math.floor(normalizedMins % 60);
+      const clientH = Math.floor(normalizedMins / 60);
+      const clientM = Math.floor(normalizedMins % 60);
 
-    return {
-      hours: clientH,
-      minutes: clientM,
-      dayOffset,
-      formatted: `${(clientH % 12 || 12).toString().padStart(2, "0")}:${clientM.toString().padStart(2, "0")} ${clientH >= 12 ? "PM" : "AM"}`,
-    };
-  };
+      return {
+        hours: clientH,
+        minutes: clientM,
+        dayOffset,
+        formatted: `${(clientH % 12 || 12).toString().padStart(2, "0")}:${clientM.toString().padStart(2, "0")} ${clientH >= 12 ? "PM" : "AM"}`,
+      };
+    },
+    [offsetDiff],
+  );
 
-  const clientTime = convertIstToClient(selectedIstHour, selectedIstMinute);
+  const clientTime = useMemo(
+    () => convertHomeToClient(selectedHomeHour, selectedHomeMinute),
+    [convertHomeToClient, selectedHomeHour, selectedHomeMinute],
+  );
 
-  // Classify hour as working (9-18), transition (7-9 or 18-21), or off (21-7)
   const getHourStatus = (hour) => {
     if (hour >= 9 && hour < 18) return "working";
     if ((hour >= 7 && hour < 9) || (hour >= 18 && hour < 21))
@@ -85,29 +102,48 @@ export default function MeetingPlanner({
     return "off";
   };
 
-  const getSlotSuitability = (istH, istM = 0) => {
-    const clientObj = convertIstToClient(istH, istM);
-    const istStatus = getHourStatus(istH);
-    const clientStatus = getHourStatus(clientObj.hours);
+  const getSlotSuitability = useCallback(
+    (homeH, homeM = 0) => {
+      const clientObj = convertHomeToClient(homeH, homeM);
+      const homeStatus = getHourStatus(homeH);
+      const clientStatus = getHourStatus(clientObj.hours);
 
-    if (istStatus === "off" || clientStatus === "off") {
-      return "red"; // Unsuitable
-    }
-    if (istStatus === "working" && clientStatus === "working") {
-      return "green"; // Optimum
-    }
-    return "yellow"; // Borderline
-  };
+      if (homeStatus === "off" || clientStatus === "off") return "red";
+      if (homeStatus === "working" && clientStatus === "working")
+        return "green";
+      return "yellow";
+    },
+    [convertHomeToClient],
+  );
 
   const format12Hour = (hour, minute) => {
     const period = hour >= 12 ? "PM" : "AM";
     const displayHour = hour % 12 || 12;
-
     return `${displayHour}:${minute.toString().padStart(2, "0")} ${period}`;
   };
 
-  // Generate standard overlapping slots for quick select
-  const timelineHours = Array.from({ length: 24 }, (_, i) => i);
+  const timelineHours = useMemo(
+    () => Array.from({ length: 24 }, (_, i) => i),
+    [],
+  );
+
+  // Precompute timeline — recalculates when offsetDiff changes
+  const timelineSlots = useMemo(
+    () =>
+      timelineHours.map((h) => ({
+        hour: h,
+        suitability: getSlotSuitability(h),
+        clientLabel: convertHomeToClient(h, 0).formatted,
+      })),
+    [timelineHours, getSlotSuitability, convertHomeToClient],
+  );
+
+  const currentSuitability = useMemo(
+    () => getSlotSuitability(selectedHomeHour, selectedHomeMinute),
+    [getSlotSuitability, selectedHomeHour, selectedHomeMinute],
+  );
+
+  const sliderPercent = (selectedHomeHour * 60 + selectedHomeMinute) / 14.39;
 
   return (
     <div className="glass-card rounded-2xl p-stack-lg flex flex-col gap-stack-md transition-colors duration-300">
@@ -116,22 +152,21 @@ export default function MeetingPlanner({
           Meeting Planner
         </h3>
         <span className="font-label-sm text-label-sm dark:text-primary text-gray-300 dark:bg-primary-container/20 bg-[#1e3a8a] px-2 py-0.5 rounded">
-          India to {selectedCountry}
+          {homeLabel} to {selectedCountry}
         </span>
       </div>
 
       {/* Inputs for Time */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
-        {/* India Side */}
-        <div className="dark:bg-surface-variant/30 bg-[#475569]  rounded-xl p-3 flex flex-col gap-1.5 border dark:border-outline-variant/20 border-white/40 focus-within:border-primary/50 transition-colors">
+        {/* Home Side */}
+        <div className="dark:bg-surface-variant/30 bg-[#475569] rounded-xl p-3 flex flex-col gap-1.5 border dark:border-outline-variant/20 border-white/40 focus-within:border-primary/50 transition-colors">
           <label className="font-label-sm text-label-sm text-outline px-1">
-            Indian Time
+            {homeLabel} Time
           </label>
           <div className="flex items-center justify-between">
             <span className="text-on-surface font-body-lg text-body-lg pl-1 py-0.5">
-              {`${selectedIstHour.toString().padStart(2, "0")}:${selectedIstMinute.toString().padStart(2, "0")}`}
+              {`${selectedHomeHour.toString().padStart(2, "0")}:${selectedHomeMinute.toString().padStart(2, "0")}`}
             </span>
-
             <span className="material-symbols-outlined text-outline">
               safety_check
             </span>
@@ -171,10 +206,10 @@ export default function MeetingPlanner({
       <div className="flex flex-col gap-1.5 mt-2">
         <div className="flex justify-between items-center text-xs">
           <span className="dark:text-outline text-on-primary">
-            Slide to adjust IST:
+            Slide to adjust {homeLabel} time:
           </span>
           <span className="font-semibold dark:text-primary text-[#1e3a8a]">
-            {format12Hour(selectedIstHour, selectedIstMinute)} IST
+            {format12Hour(selectedHomeHour, selectedHomeMinute)}
           </span>
         </div>
         <input
@@ -184,8 +219,8 @@ export default function MeetingPlanner({
           step="15"
           style={{
             background: `linear-gradient(to right,
-             #037035 ${(selectedIstHour * 60 + selectedIstMinute) / 14.39}%,
-             #060d09b0 ${(selectedIstHour * 60 + selectedIstMinute) / 14.39}%
+             #037035 ${sliderPercent}%,
+             #060d09b0 ${sliderPercent}%
           )`,
           }}
           className="w-full h-4 range bg-surface-variant rounded-lg appearance-none cursor-pointer accent-primary
@@ -202,46 +237,44 @@ export default function MeetingPlanner({
                       [&::-moz-range-thumb]:h-5
                       [&::-moz-range-thumb]:bg-yellow-300
                       [&::-moz-range-thumb]:rounded-full"
-          value={selectedIstHour * 60 + selectedIstMinute}
+          value={selectedHomeHour * 60 + selectedHomeMinute}
           onChange={(e) => {
             const val = parseInt(e.target.value);
-            setSelectedIstHour(Math.floor(val / 60));
-            setSelectedIstMinute(val % 60);
+            setSelectedHomeHour(Math.floor(val / 60));
+            setSelectedHomeMinute(val % 60);
           }}
         />
       </div>
 
       {/* Visual Timeline Overlay */}
       <div className="mt-2">
-        <span className="text-xs dark:text-outline text-on-primary  mb-2 block">
-          24h Quick Planner (IST):
+        <span className="text-xs dark:text-outline text-on-primary mb-2 block">
+          24h Quick Planner ({homeLabel}):
         </span>
-        <div className="flex h-5 rounded-md overflow-hidden dark:bg-surface-container-high bg-[#f87171] border dark:border-outline-variant/20 border-gray-400 ">
-          {timelineHours.map((h) => {
-            const suit = getSlotSuitability(h);
-            const isSelected = selectedIstHour === h;
+        <div className="flex h-5 rounded-md overflow-hidden dark:bg-surface-container-high bg-[#f87171] border dark:border-outline-variant/20 border-gray-400">
+          {timelineSlots.map(({ hour, suitability, clientLabel }) => {
+            const isSelected = selectedHomeHour === hour;
 
             const colorClass =
-              suit === "green"
+              suitability === "green"
                 ? "dark:bg-emerald-500 bg-[#22c55e] dark:hover:bg-emerald-400 hover:bg-[#059669]"
-                : suit === "yellow"
+                : suitability === "yellow"
                   ? "dark:bg-amber-500 bg-[#facc15] hover:bg-amber-400"
                   : "bg-rose-500/30 bg:[#e11d48] hover:bg-rose-500/45 dark:text-outline/50 text-outline";
 
             return (
               <button
-                key={h}
-                title={`${h}:00 IST - Client: ${convertIstToClient(h, 0).formatted}`}
+                key={hour}
+                title={`${hour}:00 ${homeLabel} - Client: ${clientLabel}`}
                 onClick={() => {
-                  setSelectedIstHour(h);
-                  setSelectedIstMinute(0);
+                  setSelectedHomeHour(hour);
+                  setSelectedHomeMinute(0);
                 }}
                 className={`flex-1 transition-all relative ${colorClass} ${
                   isSelected ? "ring-2 ring-primary ring-inset z-10" : ""
                 }`}
               >
-                {/* 12 PM marker */}
-                {h === 12 && (
+                {hour === 12 && (
                   <span className="absolute inset-0 flex items-center justify-center text-[8px] font-bold text-background pointer-events-none">
                     12
                   </span>
@@ -262,31 +295,24 @@ export default function MeetingPlanner({
       {/* Suitability Badge */}
       <div className="mt-1 flex items-center justify-between text-xs border-t dark:border-outline-variant/10 border-outline-variant pt-3">
         <span className="text-outline">Overlap Rating:</span>
-        {(() => {
-          const suit = getSlotSuitability(selectedIstHour, selectedIstMinute);
-          if (suit === "green") {
-            return (
-              <span className="flex items-center gap-1 dark:text-emerald-400 text-emerald-600 font-bold bg-emerald-500/30 dark:bg-emerald-500/10 px-2 py-0.5 rounded-full">
-                <span className="w-1.5 h-1.5 rounded-full dark:bg-emerald-400 bg-emerald-600 animate-pulse"></span>
-                Optimum (Working Hours)
-              </span>
-            );
-          }
-          if (suit === "yellow") {
-            return (
-              <span className="flex items-center gap-1 text-amber-400 font-bold bg-amber-500/10 px-2 py-0.5 rounded-full">
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
-                Borderline (Transition Hours)
-              </span>
-            );
-          }
-          return (
-            <span className="flex items-center gap-1 text-rose-400 font-bold bg-rose-500/10 px-2 py-0.5 rounded-full">
-              <span className="w-1.5 h-1.5 rounded-full bg-rose-400"></span>
-              Unsuitable (Off/Sleep Hours)
-            </span>
-          );
-        })()}
+        {currentSuitability === "green" && (
+          <span className="flex items-center gap-1 dark:text-emerald-400 text-emerald-600 font-bold bg-emerald-500/30 dark:bg-emerald-500/10 px-2 py-0.5 rounded-full">
+            <span className="w-1.5 h-1.5 rounded-full dark:bg-emerald-400 bg-emerald-600 animate-pulse"></span>
+            Optimum (Working Hours)
+          </span>
+        )}
+        {currentSuitability === "yellow" && (
+          <span className="flex items-center gap-1 text-amber-400 font-bold bg-amber-500/10 px-2 py-0.5 rounded-full">
+            <span className="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+            Borderline (Transition Hours)
+          </span>
+        )}
+        {currentSuitability === "red" && (
+          <span className="flex items-center gap-1 text-rose-400 font-bold bg-rose-500/10 px-2 py-0.5 rounded-full">
+            <span className="w-1.5 h-1.5 rounded-full bg-rose-400"></span>
+            Unsuitable (Off/Sleep Hours)
+          </span>
+        )}
       </div>
     </div>
   );

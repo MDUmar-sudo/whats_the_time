@@ -1,4 +1,4 @@
-import { createContext, react } from "react";
+import { createContext} from "react";
 
 const SelectedCountryTimezoneContext = createContext(null);
 

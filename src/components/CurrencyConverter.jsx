@@ -15,12 +15,12 @@ const FALLBACK_RATES = {
   AED: 3.67,
 };
 
-export default function CurrencyConverter({ defaultTargetCurrency }) {
+export default function CurrencyConverter({ targetFromCurrency,targetToCurrency }) {
 
   const [rates, setRates] = useState(FALLBACK_RATES);
   const [amount, setAmount] = useState(1);
   const [fromCurrency, setFromCurrency] = useState("USD");
-  const [toCurrency, setToCurrency] = useState("INR");
+  const [toCurrency, setToCurrency] = useState(targetToCurrency??"INR");
   const [loading, setLoading] = useState(false);
   const [statusMsg, setStatusMsg] = useState("OFFLINE RATES");
   const [fromDropdownOpen, setFromDropdownOpen] = useState(false);
@@ -42,10 +42,16 @@ export default function CurrencyConverter({ defaultTargetCurrency }) {
 
   // Sync FromCurrency with default target currency from country selection
   useEffect(() => {
-    if (defaultTargetCurrency) {
-      setFromCurrency(defaultTargetCurrency);
+    if (targetFromCurrency) {
+      setFromCurrency(targetFromCurrency);
     }
-  }, [defaultTargetCurrency]);
+  }, [targetFromCurrency]);
+
+  useEffect(() => {
+    if (targetToCurrency) {
+      setToCurrency(targetToCurrency);
+    }
+  }, [targetToCurrency]);
 
   // Fetch live exchange rates
   useEffect(() => {

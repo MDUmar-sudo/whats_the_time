@@ -371,7 +371,9 @@ export {
   buildCountryTimezoneData,
   getOffsetFromHome,
   getZoneLabel,
-  decodeWeatherCode
+  cacheGet,
+  cacheSet,
+  decodeWeatherCode,
 };
 
 // Sample output
