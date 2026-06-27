@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { CoolThemeToggle } from "../ToggleComponent";
 import { motion } from "framer-motion";
 
@@ -56,9 +56,9 @@ const Navbar = ({ toggleTheme }) => {
       </a>
 
       {/* Theme Toggle */}
-      <button className="text-primary" onClick={toggleTheme}>
+      <div className="text-primary" onClick={toggleTheme}>
         <CoolThemeToggle />
-      </button>
+      </div>
     </motion.nav>
   );
 };

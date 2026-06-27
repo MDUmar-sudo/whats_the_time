@@ -1,5 +1,8 @@
 import { useState, useEffect, useMemo, useCallback, useContext } from "react";
+import { MapPinHouse,MapPinPen } from "lucide-react";
+
 import { SelectedHomeCountryContext } from "../hooks/context/HomeCountryContext";
+
 
 export default function MeetingPlanner({
   selectedCountry,
@@ -167,8 +170,8 @@ export default function MeetingPlanner({
             <span className="text-on-surface font-body-lg text-body-lg pl-1 py-0.5">
               {`${selectedHomeHour.toString().padStart(2, "0")}:${selectedHomeMinute.toString().padStart(2, "0")}`}
             </span>
-            <span className="material-symbols-outlined text-outline">
-              safety_check
+            <span className=" text-outline">
+              <MapPinHouse />
             </span>
           </div>
         </div>
@@ -194,8 +197,8 @@ export default function MeetingPlanner({
                   {clientTime.dayOffset}
                 </span>
               )}
-              <span className="material-symbols-outlined text-outline">
-                overview
+              <span className="text-outline">
+                <MapPinPen />
               </span>
             </div>
           </div>

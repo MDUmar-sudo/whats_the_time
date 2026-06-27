@@ -1,5 +1,11 @@
-import { useState } from "react";
+import { useState, useContext, lazy, Suspense } from "react";
+
+const CountryMapPopup = lazy(() => import("./MapPopUp"));
+const preloadMap = () => import("./MapPopUp");
+import { CalendarDays, SquarePen, MapPinned } from "lucide-react";
+
 import HomeEditPopUp from "./HomeEditPopUp";
+import { SelectedCountryTimezoneContext } from "../hooks/context/SelectedTimezoneContext";
 
 export default function ClockCard({
   title,
@@ -8,7 +14,7 @@ export default function ClockCard({
   timezone,
   weather,
   colorTheme = "primary",
-  isHome=false,
+  isHome = false,
   timeTick, // a Date object
   customTimeStr = null, // if we want to show a specific custom formatted time
 }) {
@@ -92,9 +98,18 @@ export default function ClockCard({
     },
   };
 
-  
   const currentTheme = themeClasses[colorTheme] || themeClasses.primary;
   const [isEditHomeOpen, setIsEditHomeOpen] = useState(false);
+  const [isMapOpen, setIsMapOpen] = useState(false);
+  const { selectedCountry } = useContext(SelectedCountryTimezoneContext);
+
+  const handleClick = () => {
+    if (isHome) {
+      setIsEditHomeOpen(true);
+    } else {
+      setIsMapOpen(true);
+    }
+  };
 
   return (
     <article className="glass-card flex-1 rounded-2xl p-4 flex flex-col justify-between min-h-[200px] relative overflow-hidden group transition-all duration-300 hover:shadow-lg hover:shadow-primary/5">
@@ -137,27 +152,36 @@ export default function ClockCard({
           <span className={`text-3xl ${currentTheme.ampm}`}>{ampm}</span>
         </div>
 
-        <div className="flex items-center justify-between">
-          <div className="font-body-md text-body-md dark:text-on-surface-variant text-on-primary mt-2 flex items-center gap-2">
-            <span className="material-symbols-outlined text-sm">today</span>
+        <div className="flex items-center justify-between mt-2">
+          <div className="font-body-md text-body-md dark:text-on-surface-variant text-on-primary flex items-center gap-2">
+            <span className="text-sm">
+              <CalendarDays />
+            </span>
             {dateStr}
           </div>
           {/* Button for editing the home country */}
-          <span
-            className={
-              isHome
-                ? "font-body-md text-body-md text-sm dark:opacity-60 cursor-pointer material-symbols-outlined dark:text-on-surface-variant text-on-primary"
-                : "hidden"
-            }
-            onClick={() => {
-              setIsEditHomeOpen(true);
-            }}
+          <div
+            className="text-sm dark:opacity-60 cursor-pointer dark:text-on-surface-variant text-on-primary"
+            onClick={handleClick}
+            onMouseEnter={isHome ? undefined : preloadMap} // ← preload on hover
           >
-            edit_square
-          </span>
+            {isHome ? <SquarePen /> : <MapPinned />}
+          </div>
         </div>
       </div>
-      <HomeEditPopUp isOpen={isEditHomeOpen} onClose={()=>setIsEditHomeOpen(false) } />
+      <HomeEditPopUp
+        isOpen={isEditHomeOpen}
+        onClose={() => setIsEditHomeOpen(false)}
+      />
+      <Suspense fallback={null}>
+        <CountryMapPopup
+          isOpen={isMapOpen}
+          onClose={() => setIsMapOpen(false)}
+          countryId={selectedCountry?.id}
+          countryName={selectedCountry?.name}
+          flag={selectedCountry?.flag}
+        />
+      </Suspense>
     </article>
   );
 }

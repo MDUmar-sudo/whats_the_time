@@ -1,3 +1,4 @@
+import { Search, X,MapPinSearch,ChevronDown } from "lucide-react";
 import { useState, useEffect, useMemo } from "react";
 import { country_data } from "./data/countryData";
 import { buildCountryTimezoneData } from "./data/countryTimezoneData";
@@ -128,7 +129,6 @@ export default function App() {
             city: " ",
           },
         });
-        console.log(built);
       } catch (err) {
         console.error("Failed to load selected country:", err);
       }
@@ -177,8 +177,8 @@ export default function App() {
               <aside className="fixed left-0 top-16 h-[calc(100vh-64px)] w-64 hidden lg:flex flex-col dark:bg-surface-container-low/40 bg-white/10 backdrop-blur-2xl p-stack-md z-40 transition-colors duration-300">
                 {/* Search Input */}
                 <div className="relative mb-3">
-                  <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 dark:text-outline text-gray-800 text-[18px]">
-                    search
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 dark:text-outline text-gray-800 text-[18px]">
+                    <Search />
                   </span>
                   <input
                     type="text"
@@ -191,10 +191,10 @@ export default function App() {
                   {searchQuery && (
                     <button
                       onClick={() => setSearchQuery("")}
-                      className="absolute right-2.5 top-2/3 -translate-y-1/2 dark:text-outline text-gray-800 hover:text-on-surface transition-colors cursor-pointer"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 dark:text-outline text-gray-800 dark:hover:text-on-surface hover:text-on-surface transition-colors cursor-pointer"
                     >
-                      <span className="material-symbols-outlined text-[16px]">
-                        close
+                      <span className=" text-[16px]">
+                        <X />
                       </span>
                     </button>
                   )}
@@ -233,8 +233,8 @@ export default function App() {
                     ))
                   ) : (
                     <div className="flex flex-col items-center justify-center gap-2 py-8 dark:text-outline text-on-primary">
-                      <span className="material-symbols-outlined text-3xl">
-                        travel_explore
+                      <span className="text-3xl">
+                        <MapPinSearch />
                       </span>
                       <span className="text-xs text-center">
                         No country found for
@@ -274,14 +274,14 @@ export default function App() {
                       }
                     </span>
                     <span
-                      className="material-symbols-outlined text-[18px] dark:text-outline text-gray-800 transition-transform duration-200"
+                      className="text-[18px] dark:text-outline text-gray-800 transition-transform duration-200"
                       style={{
                         transform: mobileDropdownOpen
                           ? "rotate(180deg)"
                           : "rotate(0deg)",
                       }}
                     >
-                      keyboard_arrow_down
+                      <ChevronDown />
                     </span>
                   </button>
 
@@ -291,8 +291,8 @@ export default function App() {
                       {/* Search input */}
                       <div className="p-2 border-b border-outline-variant/20 sticky top-0 dark:bg-surface/95 bg-surface/30">
                         <div className="relative">
-                          <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 dark:text-outline text-gray-800 text-[18px]">
-                            search
+                          <span className="absolute left-3 top-1/2 -translate-y-1/2 dark:text-outline text-gray-800 text-[18px]">
+                            <Search/>
                           </span>
                           <input
                             type="text"
@@ -307,10 +307,10 @@ export default function App() {
                           {mobileSearchQuery && (
                             <button
                               onClick={() => setMobileSearchQuery("")}
-                              className="cursor-pointer absolute right-2.5 top-2/3 -translate-y-1/2 dark:text-outline text-gray-800 hover:text-on-surface transition-colors"
+                              className="cursor-pointer absolute right-2.5 top-1/2 -translate-y-1/2 dark:text-outline text-gray-800 hover:text-on-surface transition-colors"
                             >
-                              <span className="material-symbols-outlined text-[16px] ">
-                                close
+                              <span className="text-[16px] ">
+                                <X/>
                               </span>
                             </button>
                           )}
@@ -343,7 +343,7 @@ export default function App() {
                         ) : (
                           <div className="flex flex-col items-center justify-center gap-2 py-6 text-outline">
                             <span className="material-symbols-outlined text-2xl">
-                              travel_explore
+                              <MapPinSearch/>
                             </span>
                             <span className="text-xs text-center">
                               No country found for{" "}
